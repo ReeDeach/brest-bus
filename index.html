@@ -99,7 +99,7 @@ main{padding:12px;max-width:720px;margin:0 auto}
 <div class="days" id="days"></div>
 <div class="opt"><label class="sw"><input type="checkbox" id="up" checked>Только ближайшие</label><span class="clk"><svg class="i"><use href="#clock"/></svg><span id="clock"></span></span></div>
 </div>
-<main><div class="notice" id="notice" hidden>Есть праздничные отмены отправлений из Бреста. <a href="https://av.brest.by/prazdnikrasp.html">Уточнить у автовокзала</a></div><div id="hero"></div><div class="cnt" id="cnt"></div><div id="list"></div>
+<main><div class="notice" id="notice" hidden>Есть праздничные отмены отправлений из Бреста. <a href="https://av.brest.by/prazdnikrasp.html">Уточнить у автовокзала</a><span id="holiday-time-conflict" hidden> · Высоко-Литовск: в бюллетене отменён рейс 14:05, в обычном расписании указан 14:15. Уточните перед поездкой.</span></div><div id="hero"></div><div class="cnt" id="cnt"></div><div id="list"></div>
 <div class="note"><svg class="i"><use href="#info"/></svg><span id="st">Загрузка…</span></div></main>
 <script>
 const DN=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],$=i=>document.getElementById(i);
@@ -111,11 +111,15 @@ const now=(date=new Date())=>{const p=Object.fromEntries(minskClock.formatToPart
 const dateOf=s=>new Date(s+'T00:00:00Z');
 const weekday=s=>dateOf(s).getUTCDay()||7;
 const shiftDate=(s,days)=>new Date(+dateOf(s)+days*86400000).toISOString().slice(0,10);
-// Автовокзал Бреста, 07.12.2026: https://av.brest.by/prazdnikrasp.html
+// Автовокзал Бреста, 09.12.2026: https://av.brest.by/prazdnikrasp.html
 // Только отправления из Бреста: обратные рейсы в бюллетене не указаны.
 const holidayOut={
  '2026-12-29':[['Мухавец №444','5:45 7:55 8:20 11:00 11:10 13:00 13:20 15:20 17:20 19:10 20:30']],
- '2027-01-01':[['Беловежский','6:20 8:10 17:00'],['Бобинка','7:10'],['Величковичи','8:05'],['Высокое','12:10'],['Каменец','6:15 7:50 8:50 10:00 11:30 15:50 20:00']]
+ '2027-01-01':[['Беловежский','6:20 8:10 17:00'],['Бобинка','7:10'],['Величковичи','8:05'],['Высокое','12:10'],['Каменец','6:15 7:50 8:50 10:00 11:30 15:50 20:00'],
+  ['«Белая Вежа» санаторий','7:35 12:00 15:10 18:00'],['Высоко-Литовск','7:05 11:20 17:05'],['Кобрин','7:30 8:10 9:50 10:25 10:45 11:40 12:55 13:20 13:40 14:25 16:45 17:00 17:45 18:10 20:35']],
+ '2027-01-02':[['«Белая Вежа» санаторий','12:00 15:10 18:00'],['Высоко-Литовск','7:05 11:20 17:05']],
+ '2027-01-03':[['Высоко-Литовск','7:05']],
+ '2027-01-07':[['Высоко-Литовск','7:05']]
 };
 const routeMatches=(name,t)=>t.t===name||(name==='Мухавец №444'&&t.t==='Мухавец №444Т');
 const cancelled=(date,t)=>t.r===0&&(holidayOut[date]||[]).some(([name,times])=>routeMatches(name,t)&&times.split(' ').includes(t.a));
@@ -147,6 +151,7 @@ function hero(t,n){
 function render(){
  const n=now(),date=selectedDate||n.date,day=weekday(date),isT=date===n.date,qq=q.trim().toLowerCase();
  $('notice').hidden=!(dir===0&&holidayOut[date]);
+ $('holiday-time-conflict').hidden=dir!==0||!['2027-01-01','2027-01-02'].includes(date);
  $('clock').textContent=String(Math.floor(n.m/60)).padStart(2,'0')+':'+String(n.m%60).padStart(2,'0');
  const all=T.filter(t=>t.r===dir&&(t.d==='*'||t.d.includes(day))&&!cancelled(date,t)&&(!qq||t.s.includes(qq)));
  const nx=isT?all.find(t=>t.m>=n.m):null;
