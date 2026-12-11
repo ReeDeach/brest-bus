@@ -124,7 +124,19 @@ const holidayOut={
 const routeMatches=(name,t)=>t.t===name||(name==='Мухавец №444'&&t.t==='Мухавец №444Т');
 const cancelled=(date,t)=>t.r===0&&(holidayOut[date]||[]).some(([name,times])=>routeMatches(name,t)&&times.split(' ').includes(t.a));
 const fix=n=>{n=n.replace(/"([^"]*)"/g,'«$1»');const m=n.match(/^(.*?)\s+((?:через|ч\/з)\s.*|до\s.*|\(.*)$/);return m?[m[1],m[2]]:[n,'']};
-const mk=(n,p,d,a,b,v,r)=>{const[t,w]=fix(n);return{t,w,p,d,a,b,v,r,m:mm(a),s:(n+' '+v).toLowerCase()}};
+// Apply only to reviewed holiday dates, not to every Saturday or Sunday.
+const markedHolidayDates=new Set(['2026-12-25','2027-01-01','2027-01-07']);
+const markedHolidayNote=v=>/(?:^|,\s*)и в праздники(?:$|,)/iu.test(v);
+const mk=(n,p,d,a,b,v,r)=>{const[t,w]=fix(n);return{t,w,p,d,a,b,v,r,m:mm(a),h:markedHolidayNote(v),s:(n+' '+v).toLowerCase()}};
+function tripsOn(date,day,dir){
+ const holiday=markedHolidayDates.has(date);
+ const trips=T.filter(t=>t.r===dir&&(t.d==='*'||t.d.includes(day)||(holiday&&t.h))&&!cancelled(date,t));
+ if(!holiday)return trips;
+ const slot=t=>JSON.stringify([t.t,t.w,t.a]);
+ // A marked variant beats the weekday variant for the same route and departure.
+ const marked=new Set(trips.filter(t=>t.h).map(slot));
+ return trips.filter(t=>t.h||!marked.has(slot(t)));
+}
 const left=d=>d<60?d+' мин':Math.floor(d/60)+' ч'+(d%60?' '+d%60+' мин':'');
 function load(j,msg){
  upd=j.updated;
@@ -153,7 +165,7 @@ function render(){
  $('notice').hidden=!(dir===0&&holidayOut[date]);
  $('holiday-time-conflict').hidden=dir!==0||!['2027-01-01','2027-01-02'].includes(date);
  $('clock').textContent=String(Math.floor(n.m/60)).padStart(2,'0')+':'+String(n.m%60).padStart(2,'0');
- const all=T.filter(t=>t.r===dir&&(t.d==='*'||t.d.includes(day))&&!cancelled(date,t)&&(!qq||t.s.includes(qq)));
+ const all=tripsOn(date,day,dir).filter(t=>!qq||t.s.includes(qq));
  const nx=isT?all.find(t=>t.m>=n.m):null;
  const list=up&&isT?all.filter(t=>t.m>=n.m):all;
  $('hero').innerHTML=isT&&all.length?(nx?hero(nx,n):`<div class="hero off">${ic('bus')}<div><b>На сегодня рейсов больше нет</b>Выберите другой день</div></div>`):'';
