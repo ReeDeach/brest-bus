@@ -99,7 +99,7 @@ main{padding:12px;max-width:720px;margin:0 auto}
 <div class="days" id="days"></div>
 <div class="opt"><label class="sw"><input type="checkbox" id="up" checked>Только ближайшие</label><span class="clk"><svg class="i"><use href="#clock"/></svg><span id="clock"></span></span></div>
 </div>
-<main><div class="notice" id="notice" hidden>Есть праздничные отмены отправлений из Бреста. <a href="https://av.brest.by/prazdnikrasp.html">Уточнить у автовокзала</a><span id="holiday-time-conflict" hidden> · Высоко-Литовск: в бюллетене отменён рейс 14:05, в обычном расписании указан 14:15. Уточните перед поездкой.</span></div><div id="hero"></div><div class="cnt" id="cnt"></div><div id="list"></div>
+<main><div class="notice" id="notice" hidden>Есть праздничные отмены отправлений из Бреста. <a href="https://av.brest.by/prazdnikrasp.html">Уточнить у автовокзала</a></div><div id="hero"></div><div class="cnt" id="cnt"></div><div id="list"></div>
 <div class="note"><svg class="i"><use href="#info"/></svg><span id="st">Загрузка…</span></div></main>
 <script>
 const DN=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],$=i=>document.getElementById(i);
@@ -111,17 +111,23 @@ const now=(date=new Date())=>{const p=Object.fromEntries(minskClock.formatToPart
 const dateOf=s=>new Date(s+'T00:00:00Z');
 const weekday=s=>dateOf(s).getUTCDay()||7;
 const shiftDate=(s,days)=>new Date(+dateOf(s)+days*86400000).toISOString().slice(0,10);
-// Автовокзал Бреста, 09.12.2026: https://av.brest.by/prazdnikrasp.html
+// Автовокзал Бреста, 17.12.2026: https://av.brest.by/prazdnikrasp.html
 // Только отправления из Бреста: обратные рейсы в бюллетене не указаны.
 const holidayOut={
+ '2026-12-25':[['Кобрин','8:45 10:00 15:55']],
  '2026-12-29':[['Мухавец №444','5:45 7:55 8:20 11:00 11:10 13:00 13:20 15:20 17:20 19:10 20:30']],
- '2027-01-01':[['Беловежский','6:20 8:10 17:00'],['Бобинка','7:10'],['Величковичи','8:05'],['Высокое','12:10'],['Каменец','6:15 7:50 8:50 10:00 11:30 15:50 20:00'],
-  ['«Белая Вежа» санаторий','7:35 12:00 15:10 18:00'],['Высоко-Литовск','7:05 11:20 17:05'],['Кобрин','7:30 8:10 9:50 10:25 10:45 11:40 12:55 13:20 13:40 14:25 16:45 17:00 17:45 18:10 20:35']],
- '2027-01-02':[['«Белая Вежа» санаторий','12:00 15:10 18:00'],['Высоко-Литовск','7:05 11:20 17:05']],
+ '2027-01-01':[['Беловежский','6:20 8:10 17:00'],['Бобинка','7:10'],['Величковичи','8:05'],['Высокое','12:10'],['Каменец','6:15 7:50 8:50 10:00 11:30 13:30 15:50 20:00'],
+  ['«Белая Вежа» санаторий','7:35 12:00 15:10 18:00'],['Высоко-Литовск','7:05 11:20 14:15 17:05'],
+  ['Кобрин','6:40 7:30 8:10 8:30 8:45 8:55 9:10 9:50 10:00 10:25 10:35 10:45 11:25 11:40 12:55 13:20 13:40 14:25 15:10 15:55 16:45 17:00 17:45 18:10 19:10 19:25 20:35 21:20'],
+  ['Малорита','6:30 7:00 7:30 8:45 9:30 10:00 11:05 11:55 12:40 13:20 14:10 15:05 16:10 16:45 18:30']],
+ '2027-01-02':[['«Белая Вежа» санаторий','12:00 15:10 18:00'],['Высоко-Литовск','7:05 11:20 14:15 17:05'],
+  ['Кобрин','6:40 8:55 11:25 15:10 19:10 19:25'],['Малорита','6:30 7:00 7:30 8:45 11:05 13:20 14:10 16:10 18:45']],
  '2027-01-03':[['Высоко-Литовск','7:05']],
- '2027-01-07':[['Высоко-Литовск','7:05']]
+ '2027-01-07':[['Высоко-Литовск','7:05'],['Кобрин','8:45 10:00 15:55']]
 };
 const routeMatches=(name,t)=>t.t===name||(name==='Мухавец №444'&&t.t==='Мухавец №444Т');
+const belovezhskyHolidayDates=new Set(['2026-12-25','2027-01-01','2027-01-07']);
+const confirmedHolidayTrip=(date,t)=>t.r===0&&t.t==='Беловежский'&&!t.w&&t.a==='10:50'&&belovezhskyHolidayDates.has(date);
 const cancelled=(date,t)=>t.r===0&&(holidayOut[date]||[]).some(([name,times])=>routeMatches(name,t)&&times.split(' ').includes(t.a));
 const fix=n=>{n=n.replace(/"([^"]*)"/g,'«$1»');const m=n.match(/^(.*?)\s+((?:через|ч\/з)\s.*|до\s.*|\(.*)$/);return m?[m[1],m[2]]:[n,'']};
 // Apply only to reviewed holiday dates, not to every Saturday or Sunday.
@@ -130,7 +136,7 @@ const markedHolidayNote=v=>/(?:^|,\s*)и в праздники(?:$|,)/iu.test(v)
 const mk=(n,p,d,a,b,v,r)=>{const[t,w]=fix(n);return{t,w,p,d,a,b,v,r,m:mm(a),h:markedHolidayNote(v),s:(n+' '+v).toLowerCase()}};
 function tripsOn(date,day,dir){
  const holiday=markedHolidayDates.has(date);
- const trips=T.filter(t=>t.r===dir&&(t.d==='*'||t.d.includes(day)||(holiday&&t.h))&&!cancelled(date,t));
+ const trips=T.filter(t=>t.r===dir&&(t.d==='*'||t.d.includes(day)||(holiday&&t.h)||confirmedHolidayTrip(date,t))&&!cancelled(date,t));
  if(!holiday)return trips;
  const slot=t=>JSON.stringify([t.t,t.w,t.a]);
  // A marked variant beats the weekday variant for the same route and departure.
@@ -163,7 +169,6 @@ function hero(t,n){
 function render(){
  const n=now(),date=selectedDate||n.date,day=weekday(date),isT=date===n.date,qq=q.trim().toLowerCase();
  $('notice').hidden=!(dir===0&&holidayOut[date]);
- $('holiday-time-conflict').hidden=dir!==0||!['2027-01-01','2027-01-02'].includes(date);
  $('clock').textContent=String(Math.floor(n.m/60)).padStart(2,'0')+':'+String(n.m%60).padStart(2,'0');
  const all=tripsOn(date,day,dir).filter(t=>!qq||t.s.includes(qq));
  const nx=isT?all.find(t=>t.m>=n.m):null;
